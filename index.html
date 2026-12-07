@@ -239,6 +239,11 @@
     </div>
     <script src="WEB_AUDIO/webpd-runtime.js"></script>
     <script>
+        //FLAGS
+        const Q = new URLSearchParams(location.search);
+        const NO_VERB = Q.has('noverb'), NO_PD = Q.has('nopd');
+        const SR = Q.has('sr24') ? 24000 : undefined;   // Q deve essere definita prima di questa riga
+
         const DEBUG = 0;
 
         let FIRST_START = false;
@@ -513,10 +518,6 @@
                 console.error('Unable to load IR audio file:', err);
             }
         }
-
-        const Q = new URLSearchParams(location.search);
-        const NO_VERB = Q.has('noverb'), NO_PD = Q.has('nopd');
-        const SR = Q.has('sr24') ? 24000 : undefined;   // Q deve essere definita prima di questa riga
 
         if (!NO_VERB) setupReverb(VERB_IR);
 
