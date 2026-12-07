@@ -242,7 +242,10 @@
         //FLAGS
         const Q = new URLSearchParams(location.search);
         const NO_VERB = Q.has('noverb'), NO_PD = Q.has('nopd');
-        const SR = Q.has('sr24') ? 24000 : undefined;   // Q deve essere definita prima di questa riga
+        const SR = Q.has('sr24') ? 24000 : undefined;
+        const latParam = Q.get('lat');
+        const LATENCY = latParam === null ? 'playback'
+                    : (isNaN(Number(latParam)) ? latParam : Number(latParam));
 
         const DEBUG = 0;
 
@@ -468,7 +471,22 @@
         // World's 'longest-echo' 5th impulse by acs272 -- https://freesound.org/s/214221/ -- License: Attribution 4.0 //
         const VERB_IR = 'WEB_AUDIO/verbIR.mp3';
 
-        const audioContext = new AudioContext(SR ? { sampleRate: SR } : {});
+        function createContext() {
+            const opts = { latencyHint: LATENCY };
+            if (SR) opts.sampleRate = SR;
+            try {
+                return new AudioContext(opts);
+            } catch (e) {
+                console.warn('AudioContext fallback:', e.message);
+                try { 
+                    return new AudioContext({ latencyHint: LATENCY }); }
+                catch (e2) { 
+                    return new AudioContext(); }
+            }
+        }
+
+        const audioContext = createContext();
+
         console.log('latency:', audioContext.baseLatency);
         
         const masterBuffer = audioContext.createBuffer(2, 1024, audioContext.sampleRate);
@@ -1123,36 +1141,46 @@
 
         graphs.forEach(graph => {
             const cursor = graph.querySelector('.triangle-cursor');
-            let isDragging = false;
+            let isDragging = false, rect = null, last = null, raf = 0, lastSend = 0;
 
-            function updateCursor(e) {
-                const rect = graph.getBoundingClientRect();
+            function compute(e) {
                 let nx = (e.clientX - rect.left) / rect.width;
-                // console.log('e.clientX:', e.clientX, 'e.clientY:', e.clientY)
-                let ny = (e.clientY - rect.top) / rect.height;
-                ny = Math.max(0, Math.min(1, ny));
-                const minX = 0;
-                const maxX = 1 - ny;
-                nx = Math.max(minX, Math.min(maxX, nx));
-
+                let ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+                nx = Math.max(0, Math.min(1 - ny, nx));
                 graph.dataset.x = nx.toFixed(3);
                 graph.dataset.y = ny.toFixed(3);
-
                 cursor.style.left = (nx * 100) + '%';
                 cursor.style.top = (ny * 100) + '%';
-
-                const px = parseFloat(nx.toFixed(3));
-                const py = parseFloat(ny.toFixed(3));
-
-                applyGraph(graph.id, px, py);
             }
+            function frame(now) {
+                raf = 0;
+                if (!last) return;
+                compute(last);
+                if (now - lastSend >= 50) {
+                    lastSend = now;
+                    applyGraph(graph.id, +graph.dataset.x, +graph.dataset.y);
+                } else if (isDragging) raf = requestAnimationFrame(frame);
+            }
+            const queue = e => { last = e; if (!raf) raf = requestAnimationFrame(frame); };
+            const release = e => {
+                if (!isDragging) return;
+                isDragging = false;
+                graph.releasePointerCapture(e.pointerId);
+                if (last) { compute(last); applyGraph(graph.id, +graph.dataset.x, +graph.dataset.y); last = null; }
+            };
 
             graph.dataset.x = "0.000";
             graph.dataset.y = "1.000";
 
-            graph.addEventListener('pointerdown', (e) => { isDragging = true; graph.setPointerCapture(e.pointerId); updateCursor(e); });
-            graph.addEventListener('pointermove', (e) => { if (isDragging) updateCursor(e); });
-            graph.addEventListener('pointerup', (e) => { isDragging = false; graph.releasePointerCapture(e.pointerId); });
+            graph.addEventListener('pointerdown', e => {
+                isDragging = true;
+                rect = graph.getBoundingClientRect();
+                graph.setPointerCapture(e.pointerId);
+                queue(e);
+            });
+            graph.addEventListener('pointermove', e => { if (isDragging) queue(e); });
+            graph.addEventListener('pointerup', release);
+            graph.addEventListener('pointercancel', release);
         });
 
         
