@@ -242,7 +242,23 @@
         //FLAGS
         const Q = new URLSearchParams(location.search);
         const NO_VERB = Q.has('noverb'), NO_PD = Q.has('nopd');
-        const SR = Q.has('sr24') ? 24000 : undefined;
+        const LS = {
+            get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+            set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+            del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+        };
+        const SR_KEY = 'calceteir_sr';
+        if (Q.has('resetsr')) LS.del(SR_KEY);              // ?resetsr per cancellare la scelta salvata
+
+        const lowEndGuess = /Android/i.test(navigator.userAgent) && (navigator.deviceMemory ?? 8) <= 4;
+        const saved = LS.get(SR_KEY);                      // '24000' | 'default' | null
+
+        // priorità: URL > scelta salvata > ipotesi iniziale
+        const SR = Q.has('sr24') ? 24000
+                : Q.has('sr48') ? undefined
+                : saved === '24000' ? 24000
+                : saved === 'default' ? undefined
+                : (lowEndGuess ? 24000 : undefined);
         const latParam = Q.get('lat');
         const LATENCY = latParam === null ? 'playback'
                     : (isNaN(Number(latParam)) ? latParam : Number(latParam));
@@ -663,12 +679,32 @@
                     `sr ${audioContext.sampleRate} | IR ${verbNode.buffer?.duration?.toFixed(1)}s ` +
                     `${verbNode.buffer?.numberOfChannels}ch`)
             }, ms);
+        }
+
+        function calibrate() {
+            if (Q.has('sr24') || Q.has('sr48') || LS.get(SR_KEY)) return;   // già deciso o forzato
+            let bad = 0, n = 0, ticks = 0;
+            let c0 = audioContext.currentTime, t0 = performance.now();
+            const id = setInterval(() => {
+                const c1 = audioContext.currentTime, t1 = performance.now();
+                if (!document.hidden && audioContext.state === 'running') {
+                    n++;
+                    if ((c1 - c0) / ((t1 - t0) / 1000) < 0.9) bad++;
+                }
+                c0 = c1; t0 = t1;
+                if (n === 3 || ++ticks > 20) {
+                    clearInterval(id);
+                    if (bad >= 2) { LS.set(SR_KEY, '24000'); location.reload(); }
+                    else if (n === 3 && bad === 0) LS.set(SR_KEY, 'default');
+                }
+            }, 1500);
         }        
 
         listenAudioPlayer.addEventListener('play', () => {
             measureSpeed();
             if(tabRecord.classList.contains('active')) listenAudioPlayer.pause();
             if (!FIRST_START) {
+                calibrate();
                 sendVxVyToWebPd(0,0); 
                 sendAxAyToWebPd(0,0); 
                 applyCurrentInteraction();
