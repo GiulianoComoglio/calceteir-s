@@ -701,7 +701,7 @@
         }        
 
         listenAudioPlayer.addEventListener('play', () => {
-            measureSpeed();
+            if(DEBUG) measureSpeed();
             if(tabRecord.classList.contains('active')) listenAudioPlayer.pause();
             if (!FIRST_START) {
                 calibrate();
