@@ -237,7 +237,7 @@
         </div>
         <!-- <div id="footer-links"><span><a href="https://github.com/GiulianoComoglio/calceteir-s" target="_blank">Code</a>, <a href="https://drive.google.com/drive/folders/1aYfAKbzsskSJVGX6aFSh8zkgKl1VslVC?usp=sharing" target="_blank">interaction data,</a> and <a href="https://drive.google.com/drive/folders/1TSBMjcjHq6095a8yhtu7uyZ_yGDPnRtw?usp=sharing" target="_blank">audio recordings</a></span></div> -->
     </div>
-    <script src="WEB_AUDIO/webpd-runtime.js"></script>
+    <script src="WEB_AUDIO/webpd-runtime_WASM.js"></script>
     <script>
         //FLAGS
         const Q = new URLSearchParams(location.search);
@@ -1226,7 +1226,7 @@
         
         // --- INTERACTIONS CAROUSEL (tab listen) ---
         const SHORT_RAMP_TIME = 0.2;
-        const LONG_RAMP_TIME = 2;
+        const LONG_RAMP_TIME = 0.5;
 
         
         function applyGraph(id, px, py) {
