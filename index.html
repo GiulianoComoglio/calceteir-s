@@ -464,6 +464,13 @@
         const VERB_IR = 'WEB_AUDIO/verbIR.mp3';
 
         const audioContext = new AudioContext();
+        console.log('latency:', audioContext.baseLatency);
+        
+        const masterBuffer = audioContext.createBuffer(2, 1024, audioContext.sampleRate);
+
+        const bufferSource = audioContext.createBufferSource();
+        bufferSource.buffer = masterBuffer;
+
         const listenAudioPlayer = document.getElementById('listen-audio-player');
 
         const sourceNode = audioContext.createMediaElementSource(listenAudioPlayer);
@@ -613,6 +620,10 @@
                 
                 delFeedback.connect(audioContext.destination);
                 verbGain.connect(audioContext.destination);
+             
+
+                // bufferSource.connect(audioContext.destination);
+                // bufferSource.start();
 
                 // solo ora il tempo audio può scorrere
                 audioContext.resume();
@@ -1219,18 +1230,19 @@
                 sendVxVyToWebPd(px, 1 - py); 
             }
             if (id === 'graph-2') {
-                sendAxAyToWebPd(px, 1 - py); 
+                sendAxAyToWebPd(px, 1 - py);
             }
             if (id === 'graph-3') {
-                distLop.frequency.setTargetAtTime(20000 - ((1 - py) * (1 - py) * 19000), audioContext.currentTime, SHORT_RAMP_TIME);
+                const outTime = audioContext.currentTime + 0.05;
+                distLop.frequency.setTargetAtTime(20000 - ((1 - py) * (1 - py) * 19000), outTime, SHORT_RAMP_TIME);
 
                 // distDel.delayTime.setTargetAtTime(0.1 * Math.pow(1 - py, 3), audioContext.currentTime, LONG_RAMP_TIME);
                 
-                delFeedback.gain.setTargetAtTime(Math.pow(1 - px , 2) * 0.5 + 0.2, audioContext.currentTime, SHORT_RAMP_TIME);
+                delFeedback.gain.setTargetAtTime(Math.pow(1 - px , 2) * 0.5 + 0.2, outTime, SHORT_RAMP_TIME);
 
-                VAGain.gain.setTargetAtTime(Math.pow(1 - px, 2) * Math.pow(py, 2), audioContext.currentTime, LONG_RAMP_TIME);
-                distDelGain.gain.setTargetAtTime(Math.pow(1 - py, 2), audioContext.currentTime, LONG_RAMP_TIME);
-                verbGain.gain.setTargetAtTime(Math.pow(px, 2), audioContext.currentTime, LONG_RAMP_TIME);
+                VAGain.gain.setTargetAtTime(Math.pow(1 - px, 2) * Math.pow(py, 2), outTime, LONG_RAMP_TIME);
+                distDelGain.gain.setTargetAtTime(Math.pow(1 - py, 2), outTime, LONG_RAMP_TIME);
+                verbGain.gain.setTargetAtTime(Math.pow(px, 2), outTime, LONG_RAMP_TIME);
             }
         }
 
