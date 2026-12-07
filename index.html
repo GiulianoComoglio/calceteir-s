@@ -280,6 +280,11 @@
         const polyGraph2 = document.getElementById('poly-graph-2');
         const polyGraph3 = document.getElementById('poly-graph-3');
 
+        const Q = new URLSearchParams(location.search);
+        const NO_VERB = Q.has('noverb'), NO_PD = Q.has('nopd');
+
+        if (!NO_VERB) setupReverb(VERB_IR);
+
         // GEOLOCATION
         if (btnRecordGeo && recordLocationInput) {
             btnRecordGeo.addEventListener('click', () => {
@@ -490,8 +495,8 @@
 
         const distLop = audioContext.createBiquadFilter()
         distLop.type = 'lowpass';
-        distLop.frequency = 20000;
-        distLop.Q = 0.707;
+        distLop.frequency.value = 20000;
+        distLop.Q.value = 0.707;
 
         const verbGain = audioContext.createGain();
         verbGain.gain.value = 0
@@ -514,7 +519,7 @@
             }
         }
 
-        setupReverb(VERB_IR);
+        setupReverb(VERB_IR);     
 
         if (sourceNode) {            
             try {
@@ -582,7 +587,7 @@
                 // il contesto resta fermo finché il grafo non è completo
                 if (audioContext.state === 'running') await audioContext.suspend();
 
-                webpdNode = await WebPdRuntime.run(
+                webpdNode = NO_PD ? null : await WebPdRuntime.run(
                     audioContext,
                     patch,
                     WebPdRuntime.defaultSettingsForRun(
@@ -590,26 +595,18 @@
                     )
                 );
 
-                const inGain = new GainNode(audioContext, {
-                    channelCount: 1,
-                    channelCountMode: 'explicit'
-                });
-
+                const inGain = new GainNode(audioContext, { channelCount: 1, channelCountMode: 'explicit' });
                 sourceNode.connect(inGain);
+                if (!NO_PD) inGain.connect(webpdNode);
 
-                inGain.connect(webpdNode);
-
-                // webpdNode.connect(audioContext.destination); // TEMPORARY BUG TRACK FOR REDMI 9T
-
-                webpdNode.connect(VAGain);
+                const dry = NO_PD ? inGain : webpdNode;   // il resto del grafo parte da qui
+                dry.connect(VAGain);
                 VAGain.connect(audioContext.destination);
+                dry.connect(distLop);
 
-                webpdNode.connect(distLop);
-                // distLop.connect(audioContext.destination); // TEMPORARY BUG TRACK FOR REDMI 9T
-                
                 distLop.connect(verbNode);
                 distLop.connect(distDel);
-                 
+
                 verbNode.connect(verbGain);
                 distDel.connect(distDelGain);
 
@@ -617,23 +614,18 @@
 
                 delFeedback.connect(verbNode);
                 delFeedback.connect(distLop);
-                
+
                 delFeedback.connect(audioContext.destination);
                 verbGain.connect(audioContext.destination);
-             
 
-                // bufferSource.connect(audioContext.destination);
-                // bufferSource.start();
-
-                // solo ora il tempo audio può scorrere
                 audioContext.resume();
 
-                console.log(`GOT PATCH! ${webpdNode.numberOfOutputs}`);
+                console.log(`GOT PATCH! ${webpdNode?.numberOfOutputs}`);
             } catch (error) {
                 console.error('WebPd startup error:', error);
             }
             const cursors = document.getElementsByClassName('triangle-cursor');
-            for (c of cursors) {c.style.left = '0%'; c.style.top = '100%'};
+            for (c of cursors) { c.style.left = '0%'; c.style.top = '100%'; }
         };
         
         
@@ -655,7 +647,17 @@
         btnHomeTogglePlay.disabled = true;
         btnInteractTogglePlay.disabled = true;
 
+        function measureSpeed(ms = 4000) {
+        const t0 = performance.now(), c0 = audioContext.currentTime, m0 = listenAudioPlayer.currentTime;
+        setTimeout(() => {
+            const dt = (performance.now() - t0) / 1000;
+            alert(`ctx ${((audioContext.currentTime - c0) / dt).toFixed(2)}x | ` +
+                `media ${((listenAudioPlayer.currentTime - m0) / dt).toFixed(2)}x | ${audioContext.state}`);
+        }, ms);
+        }        
+
         listenAudioPlayer.addEventListener('play', () => {
+            measureSpeed();
             if(tabRecord.classList.contains('active')) listenAudioPlayer.pause();
             if (!FIRST_START) {
                 sendVxVyToWebPd(0,0); 
@@ -756,14 +758,14 @@
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify({ action: 'get_audio_blob', fileId: fileId })
             })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success) {
-                        preloadedCache[fileId] = data.base64;
-                        return data.base64;
-                    }
-                    throw new Error(data.error || 'Failed to fetch blob');
-                });
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    preloadedCache[fileId] = data.base64;
+                    return data.base64;
+                }
+                throw new Error(data.error || 'Failed to fetch blob');
+            });
         }
 
         function preloadNextAudio() {
@@ -791,31 +793,31 @@
             recMeta.textContent = `Recording by: ${fileObj.nickname}${locPart} | Date: ${fileObj.datetime} (${index + 1}/${audioList.length})`;
 
             fetchAudioBlob(fileObj.id)
-                .then(base64Data => {
-                    isListenLoading = false;
-                    btnPrev.disabled = false;
-                    btnNext.disabled = false;
-                    btnRefreshArchive.disabled = false;
+            .then(base64Data => {
+                isListenLoading = false;
+                btnPrev.disabled = false;
+                btnNext.disabled = false;
+                btnRefreshArchive.disabled = false;
 
-                    if (triggeredBtn === btnPrev) btnPrev.innerHTML = leftArrowSvg;
-                    if (triggeredBtn === btnNext) btnNext.innerHTML = rightArrowSvg;
+                if (triggeredBtn === btnPrev) btnPrev.innerHTML = leftArrowSvg;
+                if (triggeredBtn === btnNext) btnNext.innerHTML = rightArrowSvg;
 
-                    listenAudioPlayer.src = base64Data;
-                    listenAudioPlayer.play().catch(e => console.log("Auto-play prevented:", e));
+                listenAudioPlayer.src = base64Data;
+                listenAudioPlayer.play().catch(e => console.log("Auto-play prevented:", e));
 
-                    // console.log("Audio source:", base64Data.substring(0, 100));
-                    // console.log("Audio type:", listenAudioPlayer.currentSrc);
+                // console.log("Audio source:", base64Data.substring(0, 100));
+                // console.log("Audio type:", listenAudioPlayer.currentSrc);
 
-                    preloadNextAudio();
-                })
-                .catch(err => {
-                    isListenLoading = false;
-                    btnPrev.disabled = false;
-                    btnNext.disabled = false;
-                    btnRefreshArchive.disabled = false;
-                    if (triggeredBtn === btnPrev) btnPrev.innerHTML = leftArrowSvg;
-                    if (triggeredBtn === btnNext) btnNext.innerHTML = rightArrowSvg;
-                });
+                preloadNextAudio();
+            })
+            .catch(err => {
+                isListenLoading = false;
+                btnPrev.disabled = false;
+                btnNext.disabled = false;
+                btnRefreshArchive.disabled = false;
+                if (triggeredBtn === btnPrev) btnPrev.innerHTML = leftArrowSvg;
+                if (triggeredBtn === btnNext) btnNext.innerHTML = rightArrowSvg;
+            });
         }
 
         listenAudioPlayer.addEventListener('ended', () => {
@@ -1233,7 +1235,8 @@
                 sendAxAyToWebPd(px, 1 - py);
             }
             if (id === 'graph-3') {
-                const outTime = audioContext.currentTime + 0.05;
+
+                const outTime = audioContext.currentTime;
                 distLop.frequency.setTargetAtTime(20000 - ((1 - py) * (1 - py) * 19000), outTime, SHORT_RAMP_TIME);
 
                 // distDel.delayTime.setTargetAtTime(0.1 * Math.pow(1 - py, 3), audioContext.currentTime, LONG_RAMP_TIME);
