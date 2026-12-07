@@ -646,12 +646,14 @@
         btnInteractTogglePlay.disabled = true;
 
         function measureSpeed(ms = 4000) {
-        const t0 = performance.now(), c0 = audioContext.currentTime, m0 = listenAudioPlayer.currentTime;
-        setTimeout(() => {
-            const dt = (performance.now() - t0) / 1000;
-            alert(`ctx ${((audioContext.currentTime - c0) / dt).toFixed(2)}x | ` +
-                `media ${((listenAudioPlayer.currentTime - m0) / dt).toFixed(2)}x | ${audioContext.state}`);
-        }, ms);
+            const t0 = performance.now(), c0 = audioContext.currentTime, m0 = listenAudioPlayer.currentTime;
+            setTimeout(() => {
+                const dt = (performance.now() - t0) / 1000;
+                alert(`ctx ${((audioContext.currentTime - c0) / dt).toFixed(2)}x | ` +
+                    `media ${((listenAudioPlayer.currentTime - m0) / dt).toFixed(2)}x | ${audioContext.state}` +
+                    `sr ${audioContext.sampleRate} | IR ${verbNode.buffer?.duration?.toFixed(1)}s ` +
+                    `${verbNode.buffer?.numberOfChannels}ch`)
+            }, ms);
         }        
 
         listenAudioPlayer.addEventListener('play', () => {
