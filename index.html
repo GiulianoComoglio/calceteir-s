@@ -463,7 +463,7 @@
         // World's 'longest-echo' 5th impulse by acs272 -- https://freesound.org/s/214221/ -- License: Attribution 4.0 //
         const VERB_IR = 'WEB_AUDIO/verbIR.mp3';
 
-        const audioContext = new AudioContext();
+        const audioContext = new AudioContext(SR ? { sampleRate: SR } : {});
         console.log('latency:', audioContext.baseLatency);
         
         const masterBuffer = audioContext.createBuffer(2, 1024, audioContext.sampleRate);
@@ -516,6 +516,7 @@
 
         const Q = new URLSearchParams(location.search);
         const NO_VERB = Q.has('noverb'), NO_PD = Q.has('nopd');
+        const SR = Q.has('sr24') ? 24000 : undefined;   // Q deve essere definita prima di questa riga
 
         if (!NO_VERB) setupReverb(VERB_IR);
 
