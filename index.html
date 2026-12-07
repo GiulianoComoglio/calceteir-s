@@ -534,30 +534,17 @@
         
         let webpdNode = null
 
+        const lastMsgs = new Map();
+
         const sendMsgToWebPd = (nodeId, portletId, message) => {
-        
-            if (!webpdNode || !webpdNode.port) {
-                console.warn("WebPd non ancora disponibile");
-                return;
-            }
-            if (DEBUG) {
-            
-                console.log("[SEND TO WEBPD]", {
-                        nodeId,
-                        portletId,
-                        message
-                    });
-            }
+            if (!webpdNode || !webpdNode.port) return;
+            lastMsgs.set(nodeId + '|' + portletId, [nodeId, portletId, message]);
             webpdNode.port.postMessage({
-        type: 'io:messageReceiver',
-            
-                payload: {
-                    nodeId,
-                    portletId: String(portletId),
-                    message
-                }
+                type: 'io:messageReceiver',
+                payload: { nodeId, portletId: String(portletId), message }
             });
         };
+        const resendAll = () => lastMsgs.forEach(([n, p, m]) => sendMsgToWebPd(n, p, m));
 
         const receiveMsgFromWebPd = (nodeId, portletId, message) => {
             if(DEBUG) {
@@ -584,7 +571,6 @@
             try {
                 if (!patch) throw new Error('Patch not initialized');
 
-                // il contesto resta fermo finché il grafo non è completo
                 if (audioContext.state === 'running') await audioContext.suspend();
 
                 webpdNode = NO_PD ? null : await WebPdRuntime.run(
@@ -595,11 +581,14 @@
                     )
                 );
 
+                setTimeout(resendAll, 1500);
+                setTimeout(resendAll, 4000);
+
                 const inGain = new GainNode(audioContext, { channelCount: 1, channelCountMode: 'explicit' });
                 sourceNode.connect(inGain);
                 if (!NO_PD) inGain.connect(webpdNode);
 
-                const dry = NO_PD ? inGain : webpdNode;   // il resto del grafo parte da qui
+                const dry = NO_PD ? inGain : webpdNode;
                 dry.connect(VAGain);
                 VAGain.connect(audioContext.destination);
                 dry.connect(distLop);
@@ -1245,9 +1234,9 @@
                 
                 delFeedback.gain.setTargetAtTime(Math.pow(1 - px , 2) * 0.5 + 0.2, outTime, SHORT_RAMP_TIME);
 
-                VAGain.gain.setTargetAtTime(Math.pow(1 - px, 2) * Math.pow(py, 2), outTime, LONG_RAMP_TIME);
-                distDelGain.gain.setTargetAtTime(Math.pow(1 - py, 2), outTime, LONG_RAMP_TIME);
-                verbGain.gain.setTargetAtTime(Math.pow(px, 2), outTime, LONG_RAMP_TIME);
+                VAGain.gain.setTargetAtTime(Math.pow(1 - px, 2) * Math.pow(py, 2), outTime, SHORT_RAMP_TIME);
+                distDelGain.gain.setTargetAtTime(Math.pow(1 - py, 2), outTime, SHORT_RAMP_TIME);
+                verbGain.gain.setTargetAtTime(Math.pow(px, 2), outTime, SHORT_RAMP_TIME);
             }
         }
 
