@@ -280,11 +280,6 @@
         const polyGraph2 = document.getElementById('poly-graph-2');
         const polyGraph3 = document.getElementById('poly-graph-3');
 
-        const Q = new URLSearchParams(location.search);
-        const NO_VERB = Q.has('noverb'), NO_PD = Q.has('nopd');
-
-        if (!NO_VERB) setupReverb(VERB_IR);
-
         // GEOLOCATION
         if (btnRecordGeo && recordLocationInput) {
             btnRecordGeo.addEventListener('click', () => {
@@ -519,7 +514,10 @@
             }
         }
 
-        setupReverb(VERB_IR);     
+        const Q = new URLSearchParams(location.search);
+        const NO_VERB = Q.has('noverb'), NO_PD = Q.has('nopd');
+
+        if (!NO_VERB) setupReverb(VERB_IR);
 
         if (sourceNode) {            
             try {
