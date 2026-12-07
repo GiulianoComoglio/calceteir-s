@@ -572,11 +572,11 @@
         const initApp = async () => {
             await WebPdRuntime.initialize(audioContext);
 
-            const response = await fetch('WEB_AUDIO/v2/patch.js');
+            const response = await fetch('WEB_AUDIO/v2/patch.WASM');
             if (!response.ok) {
                 throw new Error(`Patch loading failed: ${response.status}`);
             }
-            patch = await response.text();
+            patch = await response.arrayBuffer();
             console.log('App initialized');
         };
 
@@ -591,7 +591,7 @@
                     audioContext,
                     patch,
                     WebPdRuntime.defaultSettingsForRun(
-                        'WEB_AUDIO/v2/patch.js', receiveMsgFromWebPd
+                        'WEB_AUDIO/v2/patch.WASM', receiveMsgFromWebPd
                     )
                 );
 
