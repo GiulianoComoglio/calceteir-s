@@ -7,10 +7,10 @@
     <meta name="author" content="Giuliano Comoglio">
     <meta name="application-name" content="Calceteir@s">
     <title>Calceteir@s</title>
-    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="style.css">
 
     <!-- Picture by Dominika Gregušová: https://www.pexels.com/it-it/foto/azulejos-floreali-blu-a-lisbona-portogallo-34930526/ -->
-    <link rel="icon" type="image/x-icon" href="../favicon.ico">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
 
 <body>
@@ -221,7 +221,7 @@
         </div>
         <!-- <div id="footer-links"><span><a href="https://github.com/GiulianoComoglio/calceteir-s" target="_blank">Code</a>, <a href="https://drive.google.com/drive/folders/1aYfAKbzsskSJVGX6aFSh8zkgKl1VslVC?usp=sharing" target="_blank">interaction data,</a> and <a href="https://drive.google.com/drive/folders/1TSBMjcjHq6095a8yhtu7uyZ_yGDPnRtw?usp=sharing" target="_blank">audio recordings</a></span></div> -->
     </div>
-    <script src="../WEB_AUDIO/webpd-runtime_WASM.js"></script>
+    <script src="WEB_AUDIO/webpd-runtime_WASM.js"></script>
     <script>
         //FLAGS
         const Q = new URLSearchParams(location.search);
@@ -513,7 +513,7 @@
         let preloadedCache = {};
 
         // World's 'longest-echo' 5th impulse by acs272 -- https://freesound.org/s/214221/ -- License: Attribution 4.0 //
-        const VERB_IR = '../WEB_AUDIO/verbIR.mp3';
+        const VERB_IR = 'WEB_AUDIO/verbIR.mp3';
 
         function createContext() {
             const opts = { latencyHint: LATENCY };
@@ -621,7 +621,7 @@
         const initApp = async () => {
             await WebPdRuntime.initialize(audioContext);
 
-            const response = await fetch('../WEB_AUDIO/v2/patch.wasm');
+            const response = await fetch('WEB_AUDIO/v2/patch.wasm');
             if (!response.ok) {
                 throw new Error(`Patch loading failed: ${response.status}`);
             }
@@ -639,7 +639,7 @@
                     audioContext,
                     patch,
                     WebPdRuntime.defaultSettingsForRun(
-                        '../WEB_AUDIO/v2/patch.wasm', receiveMsgFromWebPd
+                        'WEB_AUDIO/v2/patch.wasm', receiveMsgFromWebPd
                     )
                 );
 
