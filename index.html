@@ -239,6 +239,15 @@
     </div>
     <script src="WEB_AUDIO/webpd-runtime_WASM.js"></script>
     <script>
+
+        // ALTERNATIVE INDEXES
+        
+        function LOAD_ALT_INDEX(int0to2 = 0) {
+            if (int0to2 === 0) return;
+            if (int0to2 === 1) window.location = 'index_1.html';     
+        }
+
+
         //FLAGS
         const Q = new URLSearchParams(location.search);
         const NO_VERB = Q.has('noverb'), NO_PD = Q.has('nopd');
@@ -307,34 +316,67 @@
         // GEOLOCATION
         if (btnRecordGeo && recordLocationInput) {
             btnRecordGeo.addEventListener('click', () => {
+                const statusEl = document.getElementById('upload-status');
+
                 if (!navigator.geolocation) {
-                    document.getElementById('upload-status').textContent = 'Geolocation is not supported by your browser.';
+                    statusEl.textContent = 'Geolocation is not supported by your browser: type it manually!';
                     return;
                 }
-                document.getElementById('upload-status').textContent = 'Detecting location...';
+
+                statusEl.textContent = 'Detecting location...';
+
                 navigator.geolocation.getCurrentPosition(
                     async (pos) => {
-                        const lat = pos.coords.latitude.toFixed(6);
-                        const lon = pos.coords.longitude.toFixed(6);
+                        const rawLat = pos.coords.latitude;
+                        const rawLon = pos.coords.longitude;
+                        const accuracy = Math.round(pos.coords.accuracy); // in metri
+                        const lat = rawLat.toFixed(7);
+                        const lon = rawLon.toFixed(7);
+
+                        console.log('Coords:', { lat, lon, accuracy });
+
                         try {
-                            const res = await fetch(
-                                `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`
-                            );
+                            const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`;
+                            const res = await fetch(url, {
+                                headers: {
+                                    'Accept': 'application/json'
+                                }
+                            });
+                            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
                             const data = await res.json();
                             const addr = data.address || {};
-                            const place = addr.suburb || addr.neighbourhood || addr.city || addr.town || addr.village || `${lat}, ${lon}`;
+
+                            const place =
+                                addr.university ||
+                                addr.amenity ||
+                                addr.road ||
+                                addr.neighbourhood ||
+                                addr.suburb ||
+                                addr.city ||
+                                addr.town ||
+                                addr.village ||
+                                `${lat}, ${lon}`;
+
                             recordLocationInput.value = place;
-                            document.getElementById('upload-status').textContent = '';
+                            statusEl.textContent = accuracy > 150
+                                ? `Approximate location (~${accuracy}m accuracy). You can edit it if needed.`
+                                : '';
                         } catch (e) {
+                            console.warn('Reverse geocoding error:', e);
                             recordLocationInput.value = `${lat}, ${lon}`;
-                            document.getElementById('upload-status').textContent = '';
+                            statusEl.textContent = '';
                         }
                     },
                     (err) => {
                         console.warn('Geolocation error:', err);
-                        document.getElementById('upload-status').textContent = 'Unable to get location. You can type it manually.';
+                        statusEl.textContent = 'Unable to get location. You can retry or type it manually.';
                     },
-                    { enableHighAccuracy: true, timeout: 8000 }
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 15000,
+                        maximumAge: 0
+                    }
                 );
             });
         }
@@ -1467,6 +1509,10 @@
                 initListenTab();
             }
         });
+
+        window.onload(LOAD_ALT_INDEX());
+
+
         // setTimeout(() => alert([
         //     "paused:", listenAudioPlayer.paused,
         //     "currentTime:", listenAudioPlayer.currentTime,
