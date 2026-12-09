@@ -57,6 +57,8 @@
             </div>
 
             <div id="tab-listen" class="tab-content active">
+                <div id="mosaic-container">
+                </div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
                     <div id="rec-meta">Loading metadata...</div>
                     <button id="btn-refresh-archive" class="refresh-btn" title="Refresh archive">
@@ -270,6 +272,8 @@
         const tabRecord = document.getElementById('tab-record');
         const tabInteract = document.getElementById('tab-interact');
 
+        const mosaicContainer = document.getElementById('mosaic-container');
+
         const recordMain = document.getElementById('record-main');
         const recordSubtab = document.getElementById('record-subtab-upload');
         const recordSubtabDelete = document.getElementById('record-subtab-delete');
@@ -426,12 +430,21 @@
         btnListen.addEventListener('click', () => {
             hideAllTabsExceptListen();
             tabListen.classList.add('active');
-            if (ownMode) {                       // si esce dal proprio audio: torna il carosello
-                ownMode = false;
-                listenAudioPlayer.pause();
-                listenAudioPlayer.loop = false;
-                if (audioList.length) loadAndPlayIndex(currentIndex);
-            }
+
+            if (ownMode) return;
+            
+            listenAudioPlayer.pause();
+            listenAudioPlayer.src = base64Data;
+            listenAudioPlayer.load();
+            
+            applyCurrentInteraction();
+
+            listenAudioPlayer.play().catch(e => {
+                if (e.name !== 'AbortError') {
+                    console.log("Auto-play prevented:", e);
+                }
+            });
+
             if (audioList.length === 0) {
                 initListenTab();
             }
@@ -1132,73 +1145,6 @@
             resetRecordingState();
         });
 
-        // UPLOAD RECORDING
-        // btnRecordConfirmUpload.addEventListener('click', () => {
-        //     if (!recordedBlob) return;
-        //     if (recordedBlob.size > MAX_UPLOAD_BYTES) {
-        //         document.getElementById('upload-status').textContent =
-        //             `Recording too large (${Math.round(recordedBlob.size / 1024)} KB, max ${MAX_UPLOAD_BYTES / 1024} KB)`;
-        //         return;
-        //     }
-
-        //     const nickname = document.getElementById('record-nickname').value.trim();
-        //     const location = document.getElementById('record-location').value.trim();
-        //     const uploadStatus = document.getElementById('upload-status');
-
-        //     if (nickname === '') {
-        //         uploadStatus.textContent = 'You need to input your name or nickname';
-        //         return;
-        //     }
-
-        //     btnRecordConfirmUpload.disabled = true;
-        //     btnRecordBack.disabled = true;
-        //     uploadStatus.textContent = 'Uploading to Google Drive...';
-
-        //     const reader = new FileReader();
-
-        //     reader.onloadend = async function () {
-        //         const payload = {
-        //             action: 'upload_audio',
-        //             base64Data: reader.result,
-        //             mimeType: recordedMimeType,
-        //             nickname: nickname,
-        //             location: location
-        //         };
-
-        //         fetch(GAS_URL, {
-        //             method: 'POST',
-        //             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        //             body: JSON.stringify(payload)
-        //         })
-        //         .then(res => res.json())
-        //         .then(result => {
-        //             btnRecordConfirmUpload.disabled = false;
-        //             btnRecordBack.disabled = false;
-        //             if (result.success) {
-        //                 uploadStatus.textContent = 'Upload completed successfully!';
-        //                 setTimeout(() => {
-        //                     resetSubtabs();
-        //                     resetRecordingState();
-        //                     document.getElementById('record-nickname').value = '';
-        //                     document.getElementById('record-location').value = '';
-        //                     preloadedCache = {};
-        //                     audioList = [];
-        //                     initListenTab(false);
-        //                 }, 1500);
-        //             } else {
-        //                 uploadStatus.textContent = 'Error: ' + result.error;
-        //             }
-        //         })
-        //         .catch(err => {
-        //             btnRecordConfirmUpload.disabled = false;
-        //             btnRecordBack.disabled = false;
-        //             uploadStatus.textContent = 'Network error: ' + err.message;
-        //         })
-        //         .then(initListenTab);
-        //     };
-        //     reader.readAsDataURL(recordedBlob);
-        // });
-
         // --- INTERACT ---
         const graphs = document.querySelectorAll('.triangle-graph');
 
@@ -1215,6 +1161,7 @@
                 cursor.style.left = (nx * 100) + '%';
                 cursor.style.top = (ny * 100) + '%';
             }
+            
             function frame(now) {
                 raf = 0;
                 if (!last) return;
@@ -1466,7 +1413,29 @@
                 .then(data => {
                     if (!data.success) throw new Error(data.error || 'Unknown error');
                     interByAudio = {};
-                    data.interactions.forEach(it => { if (it.audioId) interByAudio[it.audioId] = it; });
+                    data.interactions.forEach((it, index) => { 
+                        if (it.audioId) {
+                            interByAudio[it.audioId] = it;
+                            let cuboHTML = document.createElement(`svg`);
+                            cuboHTML.classList.add('cubo');
+                            cuboHTML.id = `cubo${index}`;
+                            cuboHTML.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns', 'http://www.w3.org/2000/svg');
+                            let img = document.createElement('img');
+                            img.src = `cubos_pics/cubo${Math.max(1, Math.round(Math.random()*6))}.jpg`
+                            cuboHTML.appendChild(img);
+                            mosaicContainer.appendChild(cuboHTML);
+
+                            const cubos = document.querySelectorAll('.cubo');
+                            cubos.forEach((cubo, index) => {
+                                cubo.addEventListener('click', () => {
+                                    if (isListenLoading || audioList.length === 0) return;
+                                    currentIndex = index;
+                                    console.log(index);
+                                    loadAndPlayIndex(index);
+                                });
+                            });
+                        }
+                    });
                     interLoadedAt = Date.now();
                     applyCurrentInteraction();
                 })
@@ -1475,6 +1444,7 @@
                     console.error(err);
                 });
         }
+
 
         // btnInterPrev.addEventListener('click', () => stepInteraction(-1));
         // btnInterNext.addEventListener('click', () => stepInteraction(1));
