@@ -286,8 +286,6 @@
         const btnInteractOpenUpload = document.getElementById('btn-interact-open-upload');
         const btnInteractBack = document.getElementById('btn-interact-back');
 
-        const cubos = document.querySelectorAll('.cubo') || null;
-
         const polyGraph1 = document.getElementById('poly-graph-1');
         const polyGraph2 = document.getElementById('poly-graph-2');
         const polyGraph3 = document.getElementById('poly-graph-3');
@@ -1404,6 +1402,42 @@
             }
         }
 
+        // --- CUBOS: uno per audio, creato una sola volta ---
+        const cuboEls = new Map();   // audioId -> elemento .cubo già presente nel DOM
+
+        // stessa immagine per lo stesso audio, a ogni caricamento
+        function cuboPicFor(audioId) {
+            let h = 0;
+            for (const ch of audioId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+            return `cubos_pics/cubo${h % 6 + 1}.jpg`;
+        }
+
+        function addCubo(audioId) {
+            if (cuboEls.has(audioId)) return;
+            const cubo = document.createElement('div');
+            cubo.className = 'cubo';
+            cubo.dataset.audioId = audioId;
+            cubo.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns', 'http://www.w3.org/2000/svg');
+            const img = document.createElement('img');
+            img.src = cuboPicFor(audioId);
+            img.alt = '';
+            img.loading = 'lazy';
+            cubo.appendChild(img);
+            mosaicContainer.appendChild(cubo);
+            cuboEls.set(audioId, cubo);
+        }
+
+        // un solo listener per tutti i cubos, anche quelli creati dopo
+        mosaicContainer.addEventListener('click', e => {
+            const cubo = e.target.closest('.cubo');
+            if (!cubo || isListenLoading) return;
+            const i = audioList.findIndex(f => f.id === cubo.dataset.audioId);
+            if (i === -1) return;
+            currentIndex = i;
+            audioContext.resume();
+            loadAndPlayIndex(i);
+        });
+
         function loadInteractions() {
             sonMeta.textContent = 'Fetching interactions...';
             fetch(GAS_URL, {
@@ -1415,26 +1449,10 @@
                 .then(data => {
                     if (!data.success) throw new Error(data.error || 'Unknown error');
                     interByAudio = {};
-                    data.interactions.forEach((it, index) => { 
-                        if (it.audioId) {
-                            interByAudio[it.audioId] = it;
-                            let cuboHTML = document.createElement(`svg`);
-                            cuboHTML.classList.add('cubo');
-                            cuboHTML.id = `cubo${index}`;
-                            cuboHTML.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns', 'http://www.w3.org/2000/svg');
-                            let img = document.createElement('img');
-                            img.src = `cubos_pics/cubo${Math.max(1, Math.round(Math.random()*6))}.jpg`
-                            cuboHTML.appendChild(img);
-                            mosaicContainer.appendChild(cuboHTML);
-                            cubos.forEach((cubo, index) => {
-                                cubo.addEventListener('click', () => {
-                                    if (isListenLoading || audioList.length === 0) return;
-                                    currentIndex = index;
-                                    console.log(index);
-                                    loadAndPlayIndex(index);
-                                });
-                            });
-                        }
+                    data.interactions.forEach(it => {
+                        if (!it.audioId) return;
+                        interByAudio[it.audioId] = it;
+                        addCubo(it.audioId);
                     });
                     interLoadedAt = Date.now();
                     applyCurrentInteraction();
