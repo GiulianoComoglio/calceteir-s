@@ -120,7 +120,15 @@
                             </svg>
                         </button>
                     </div>
-                    <div id="record-status" class="status-text">Ready to record (max 15s)</div>
+                    <div id="record-status" class="status-text">
+                        Record first (max 15s), then you may interact with your recording.
+                        <br>
+                        <br>
+                        Record the sound of the environment where you are at the moment. For the best recording result, record with your device laid down on a surface, or try to hold it as steadily as possible while recording.
+                        <br>
+                        <br>
+                        Be careful not to record private conversations or recognisbale voices.
+                    </div>
                 </div>
 
                 <div id="record-subtab-upload" class="subtab-upload">
@@ -430,7 +438,10 @@
         btnListen.addEventListener('click', () => {
             hideAllTabsExceptListen();
             tabListen.classList.add('active');
-
+            btnRecordInteract.disabled = false;
+            recordedBlob ? 
+                btnRecordInteract.textContent = 'record or interact' 
+                : btnRecordInteract.textContent = 'record';
             if (ownMode) return;
             
             listenAudioPlayer.pause();
@@ -451,6 +462,7 @@
         });
 
         btnRecordInteract.addEventListener('click', () => {
+            if (!recordedBlob) btnRecordInteract.disabled = true;
             listenAudioPlayer.pause();
             tabListen.classList.remove('active');
             if(!tabRecord.classList.contains('active'))
@@ -461,7 +473,7 @@
             } 
             else if(!tabInteract.classList.contains('active')) {
                 if (!recordedBlob) {
-                    recordStatus.textContent = 'Record your audio first, then interact with it';
+                    recordStatus.textContent = 'Record your audio first, then you may interact with it.';
                     return;
                 }
                 tabRecord.classList.remove('active');
@@ -1068,13 +1080,15 @@
                     audioPlayer.onpause = audioPlayer.onended = () => {
                         btnRecTogglePlay.innerHTML = playSvg;
                         btnRecTogglePlay.title = "Play";
-                        recordStatus.textContent = `Recorded (${(elapsedMs / 1000).toFixed(1)}s). Listen back or upload.`;
+                        recordStatus.textContent = `Recorded (${(elapsedMs / 1000).toFixed(1)}s). You may listen back or interact with your recording.`;
+                        btnRecordInteract.disabled = false;
                     };
 
                     btnRecTogglePlay.disabled = false;
                     btnRecTogglePlay.innerHTML = playSvg;
                     btnRedo.disabled = false;
-                    recordStatus.textContent = `Recorded (${(elapsedMs / 1000).toFixed(1)}s). Listen back or upload.`;
+                    recordStatus.textContent = `Recorded (${(elapsedMs / 1000).toFixed(1)}s). You may listen back or interact with your recording.`;
+                    btnRecordInteract.disabled = false;
                 };
 
                 mediaRecorder.start(100);
