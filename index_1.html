@@ -383,6 +383,10 @@
         // Icone SVG riutilizzabili
         const playSvg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="#333333"><polygon points="8,5 19,12 8,19"/></svg>`;
         const pauseSvg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="#333333"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>`;
+        const loopSvg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="#333333">
+                            <path d="M18.7 5.3A9.5 9.5 0 1 0 21.5 12h-2.2a7.3 7.3 0 1 1-2.1-5.14L15 9h6.5V2.5l-2.8 2.8z"/>
+                            <polygon points="10,8.3 16.2,12 10,15.7"/>
+                        </svg>`
         const stopSquareSvg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="#333333"><rect x="6" y="6" width="12" height="12"/></svg>`;
         const trashCanSvg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e53935" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>`;
         
@@ -457,33 +461,41 @@
         })     
 
         btnListen.addEventListener('click', () => {
+            if (audioPlayer) audioPlayer.pause();
+
             hideAllTabsExceptListen();
             tabListen.classList.add('active');
             btnRecordInteract.disabled = false;
-            recordedBlob ? 
-                btnRecordInteract.textContent = 'record or interact' 
-                : btnRecordInteract.textContent = 'record';
-            if (ownMode) return;
-            
-            listenAudioPlayer.pause();
-            listenAudioPlayer.src = base64Data;
-            listenAudioPlayer.load();
-            
-            applyCurrentInteraction();
+            btnRecordInteract.textContent = recordedBlob ? 'record or interact' : 'record';
 
-            listenAudioPlayer.play().catch(e => {
-                if (e.name !== 'AbortError') {
-                    console.log("Auto-play prevented:", e);
-                }
-            });
+            const wasOwnMode = ownMode;
+            ownMode = false;
+            listenAudioPlayer.loop = false;
 
             if (audioList.length === 0) {
                 initListenTab();
+            } else if (wasOwnMode || !listenAudioPlayer.src) {
+                loadAndPlayIndex(currentIndex);
+            } else {
+                applyCurrentInteraction();
+                if (listenAudioPlayer.paused) {
+                    audioContext.resume();
+                    listenAudioPlayer.play().catch(e => {
+                        if (e.name !== 'AbortError') console.log("Auto-play prevented:", e);
+                    });
+                }
+            }
+
+            if (Date.now() - interLoadedAt > 60000) {
+                loadInteractions();
+            } else {
+                applyCurrentInteraction();
             }
         });
 
         btnRecordInteract.addEventListener('click', () => {
             if (!recordedBlob) btnRecordInteract.disabled = true;
+            audioPlayer ? audioPlayer.pause() : null;
             listenAudioPlayer.pause();
             tabListen.classList.remove('active');
             if(!tabRecord.classList.contains('active'))
@@ -495,7 +507,6 @@
             else if(!tabInteract.classList.contains('active')) {
                 if (!recordedBlob) {
                     recordStatus.textContent = 'Record your audio first, then you may interact with it.';
-                    return;
                 }
                 tabRecord.classList.remove('active');
                 tabInteract.classList.add('active');
@@ -793,7 +804,7 @@
             console.log()
         });
         listenAudioPlayer.addEventListener('pause', () => {
-            btnInteractTogglePlay.innerHTML = playSvg;
+            btnInteractTogglePlay.innerHTML = loopSvg;
             btnInteractTogglePlay.title = "Play Audio";
             btnHomeTogglePlay.innerHTML = playSvg;
             btnHomeTogglePlay.title = "Play Audio";
@@ -1239,9 +1250,9 @@
             ownMode = true;
             listenAudioPlayer.pause();
             listenAudioPlayer.loop = true;
-            listenAudioPlayer.src = recAudioUrl;      // la registrazione passa dalla catena di effetti
+            listenAudioPlayer.src = recAudioUrl;
             btnInteractTogglePlay.disabled = false;
-            btnInteractTogglePlay.innerHTML = playSvg;
+            btnInteractTogglePlay.innerHTML = loopSvg;
             graphs.forEach(g => applyGraph(g.id, +g.dataset.x, +g.dataset.y));
             interactStatus.textContent = 'Play your recording and move the triangles to find its sound, then upload';
         }
@@ -1511,16 +1522,6 @@
                     console.error(err);
                 });
         }
-
-
-        // btnInterPrev.addEventListener('click', () => stepInteraction(-1));
-        // btnInterNext.addEventListener('click', () => stepInteraction(1));
-
-        btnListen.addEventListener('click', () => {
-            if (Date.now() - interLoadedAt > 60000) loadInteractions();
-            else applyCurrentInteraction();
-        });
-        // tornando in interact si ripristinano i valori dei cursori dell'utente
 
         btnRefreshArchive.addEventListener('click', () => loadInteractions(true));
         window.addEventListener('DOMContentLoaded', () => loadInteractions());
