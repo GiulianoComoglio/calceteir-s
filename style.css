@@ -52,6 +52,7 @@ body {
   width: max(20px, 8vw);
   height: max(20px, 8vw);
   flex: 0 0 auto;
+  cursor: pointer;
 }
 
 .cubo img {
