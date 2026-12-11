@@ -1405,26 +1405,36 @@
         // --- CUBOS: uno per audio, creato una sola volta ---
         const cuboEls = new Map();   // audioId -> elemento .cubo già presente nel DOM
 
-        // stessa immagine per lo stesso audio, a ogni caricamento
-        function cuboPicFor(audioId) {
-            let h = 0;
-            for (const ch of audioId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-            return `cubos_pics/cubo${h % 6 + 1}.jpg`;
+        const WHITES_BETWEEN_BLUES = [4, 8];   // un cubo blu ogni N bianchi, con N casuale in questo intervallo
+
+        function randInt(min, max) {
+            return min + Math.floor(Math.random() * (max - min + 1));
+        }
+
+        // nuovo pattern a ogni chiamata: periodo e posizione di partenza casuali, immagini casuali per colore
+        function repaintCubos() {
+            const period = randInt(WHITES_BETWEEN_BLUES[0], WHITES_BETWEEN_BLUES[1]) + 1;
+            const phase = randInt(0, period - 1);
+            let i = 0;
+            cuboEls.forEach(cubo => {
+                const color = (i + phase) % period === 0 ? 'blue' : 'white';
+                cubo.firstChild.src = `cubos_pics/${color}/cubo${randInt(1, 6)}.jpg`;
+                i++;
+            });
         }
 
         function addCubo(audioId) {
-            if (cuboEls.has(audioId)) return;
+            if (cuboEls.has(audioId)) return false;
             const cubo = document.createElement('div');
             cubo.className = 'cubo';
             cubo.dataset.audioId = audioId;
-            cubo.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns', 'http://www.w3.org/2000/svg');
             const img = document.createElement('img');
-            img.src = cuboPicFor(audioId);
             img.alt = '';
             img.loading = 'lazy';
             cubo.appendChild(img);
             mosaicContainer.appendChild(cubo);
             cuboEls.set(audioId, cubo);
+            return true;   // creato adesso
         }
 
         // un solo listener per tutti i cubos, anche quelli creati dopo
@@ -1438,7 +1448,8 @@
             loadAndPlayIndex(i);
         });
 
-        function loadInteractions() {
+        // il pattern cambia solo se forceRepaint (refresh manuale) o se è comparso almeno un nuovo cubo
+        function loadInteractions(forceRepaint = false) {
             sonMeta.textContent = 'Fetching interactions...';
             fetch(GAS_URL, {
                 method: 'POST',
@@ -1449,11 +1460,13 @@
                 .then(data => {
                     if (!data.success) throw new Error(data.error || 'Unknown error');
                     interByAudio = {};
+                    let added = false;
                     data.interactions.forEach(it => {
                         if (!it.audioId) return;
                         interByAudio[it.audioId] = it;
-                        addCubo(it.audioId);
+                        if (addCubo(it.audioId)) added = true;
                     });
+                    if (added || forceRepaint) repaintCubos();
                     interLoadedAt = Date.now();
                     applyCurrentInteraction();
                 })
@@ -1473,8 +1486,8 @@
         });
         // tornando in interact si ripristinano i valori dei cursori dell'utente
 
-        btnRefreshArchive.addEventListener('click', loadInteractions);
-        window.addEventListener('DOMContentLoaded', loadInteractions);
+        btnRefreshArchive.addEventListener('click', () => loadInteractions(true));
+        window.addEventListener('DOMContentLoaded', () => loadInteractions());
 
         window.addEventListener('DOMContentLoaded', () => {
             if (!tabHome.classList.contains('active')) {
