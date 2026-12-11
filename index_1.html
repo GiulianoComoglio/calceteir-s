@@ -286,6 +286,8 @@
         const btnInteractOpenUpload = document.getElementById('btn-interact-open-upload');
         const btnInteractBack = document.getElementById('btn-interact-back');
 
+        const cubos = document.querySelectorAll('.cubo') || null;
+
         const polyGraph1 = document.getElementById('poly-graph-1');
         const polyGraph2 = document.getElementById('poly-graph-2');
         const polyGraph3 = document.getElementById('poly-graph-3');
@@ -1424,8 +1426,6 @@
                             img.src = `cubos_pics/cubo${Math.max(1, Math.round(Math.random()*6))}.jpg`
                             cuboHTML.appendChild(img);
                             mosaicContainer.appendChild(cuboHTML);
-
-                            const cubos = document.querySelectorAll('.cubo');
                             cubos.forEach((cubo, index) => {
                                 cubo.addEventListener('click', () => {
                                     if (isListenLoading || audioList.length === 0) return;
