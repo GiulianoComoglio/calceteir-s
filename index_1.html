@@ -426,6 +426,7 @@
         })
         // test
         btnHomeApp.addEventListener('click', () => {
+            btnRecordInteract.disabled = false;
             if(!tabHome.classList.contains('active')) {
                 hideAllTabs('play');
                 tabApp.classList.remove('active');
@@ -436,12 +437,10 @@
                 tabHome.classList.remove('active');
                 tabApp.classList.add('active');
                 if(recordedBlob) {
-                    btnRecordInteract.disabled = false;
                     btnRecordInteract.textContent = 'record or interact';
                 } 
                 else if (!recordedBlob) {
-                    btnRecordInteract.disabled = true;
-                    btnRecordInteract.textContent = 'interact';
+                    btnRecordInteract.textContent = 'record';
                 }
                 tabListen.classList.add('active');
                 btnHomeApp.innerHTML = '<p>HOME</p>';
