@@ -27,11 +27,6 @@
         <div id="tab-home" class="tab-content">
             <h1 id="title">Calceteir@s</h1>         
             <div id="text-intro" class="cards-carousel">
-                <div id="intro-body" class="card-text">
-                    <h2>The sonic pavement of Aveiro</h2>
-                    If you live in Aveiro, you can be a sonic calceteir@ too. These cubos are made of sound instead of stone. Cubo by cubo, a road will appear.
-                    →
-                </div>
                 <div id="data-body" class="card-text">
                     <h2>Data</h2>
                     In 2025, <a href="https://www.ine.pt/bddXplorer/htdocs/printable.jsp?id=0DyGJAYFI3_ahZEWRkDFW6CUFVUtzXPuHTWKpb_s_55521&lingua_cd=EN" target="_blank">INE data</a> shows the median rental cost in Aveiro was 9.29€/m², and in the second quarter of 2026 the median selling price was 1687 €/m².  
@@ -39,8 +34,16 @@
                     →
                 </div>
                 <div id="instructions-body" class="card-text">
-                    <h2>Leave your cubo</h2>
-                    Navigate this website, record audio while walking through Aveiro, and (or) interact with the existing recordings to leave your own footprint of how this city feels to you.
+                    <h2>Lay your cubo</h2>
+                    Do you live in Aveiro?
+                    Record enviornmental audio from where you are at the moment, and interact with it to find the sound that better represents how you have been feeling about the city during the last month.
+                </div>
+                <div id="intro-body" class="card-text">
+                    <h2>The sonic calçeada of Aveiro</h2>
+                    You can be a sonic calceteir@ too.
+                    These cubos are made of sound instead of stone.
+                    Cubo by cubo, a calçeada will appear.
+                    →
                 </div>
             </div>
             <button id="btn-home-toggle-play" class="icon-btn" title="Play / Pause Audio"
@@ -209,14 +212,7 @@
                             </svg>
                         </button>
                     </div>
-                    <div id="interact-status" class="status-text">
-                        Do you live in Aveiro? 
-                        <br>
-                        <br>
-                        Click on the triangles to find the sound that better represents 
-                        <br>
-                        how have you been feeling about the city during the last month.
-                    </div>
+                    <div id="interact-status" class="status-text"></div>
                 </div>
 
                 <div id="interact-subtab-upload" class="subtab-upload">
@@ -1254,7 +1250,10 @@
             btnInteractTogglePlay.disabled = false;
             btnInteractTogglePlay.innerHTML = loopSvg;
             graphs.forEach(g => applyGraph(g.id, +g.dataset.x, +g.dataset.y));
-            interactStatus.textContent = 'Play your recording and move the triangles to find its sound, then upload';
+            interactStatus.textContent = `Do you live in Aveiro?
+
+                        Click on the triangles to find the sound that better represents 
+                        how have you been feeling about the city during the last month.`;
         }
 
         function finishUpload() {

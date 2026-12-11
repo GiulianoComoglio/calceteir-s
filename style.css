@@ -251,6 +251,16 @@ a:visited {
   margin-bottom: 7vh;
 }
 
+#btn-home-app p {
+  animation: blinker 2s cubic-bezier(0.5, 1, 0.5, 1) infinite;
+}
+
+@keyframes blinker {
+  50% {
+    opacity: 0.33;
+  }
+}
+
 #tab-listen, #tab-record {
   margin-top: 20px;
 }
