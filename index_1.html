@@ -27,6 +27,11 @@
         <div id="tab-home" class="tab-content">
             <h1 id="title">Calceteir@s</h1>         
             <div id="text-intro" class="cards-carousel">
+                <div id="app-or-info-body" class="card-text">
+                    <h2>The sound of wellbeing in Aveiro</h2>
+                    <button id="btn-go-to-app">Go to app</button>
+                    or scroll to read some information.
+                </div>
                 <div id="data-body" class="card-text">
                     <h2>Data</h2>
                     In 2025, <a href="https://www.ine.pt/bddXplorer/htdocs/printable.jsp?id=0DyGJAYFI3_ahZEWRkDFW6CUFVUtzXPuHTWKpb_s_55521&lingua_cd=EN" target="_blank">INE data</a> shows the median rental cost in Aveiro was 9.29€/m², and in the second quarter of 2026 the median selling price was 1687 €/m².  
@@ -279,6 +284,8 @@
         const btnHomeApp = document.getElementById('btn-home-app');
         const btnFaq = document.getElementById('btn-faq');
         const btnSurvey = document.getElementById('btn-survey');
+
+        const btnGoToApp = document.getElementById('btn-go-to-app');
         
         const tabHome = document.getElementById('tab-home');
         const tabApp = document.getElementById('tab-app');
@@ -454,7 +461,22 @@
                 tabListen.classList.add('active');
                 btnHomeApp.innerHTML = '<p>HOME</p>';
             }
-        })     
+        })
+
+        btnGoToApp.addEventListener('click', () => {
+            btnRecordInteract.disabled = false;
+            hideAllTabs('play');
+            tabHome.classList.remove('active');
+            tabApp.classList.add('active');
+            if(recordedBlob) {
+                btnRecordInteract.textContent = 'record or interact';
+            } 
+            else if (!recordedBlob) {
+                btnRecordInteract.textContent = 'record';
+            }
+            tabListen.classList.add('active');
+            btnHomeApp.innerHTML = '<p>HOME</p>';
+        });
 
         btnListen.addEventListener('click', () => {
             if (audioPlayer) audioPlayer.pause();
@@ -1100,6 +1122,7 @@
                     recordedBlob = new Blob(recAudioChunks, { type: recordedMimeType });
                     recAudioUrl = URL.createObjectURL(recordedBlob);
                     audioPlayer = new Audio(recAudioUrl);
+                    btnRecordInteract.textContent = 'interact';
 
                     audioPlayer.onplay = () => {
                         btnRecTogglePlay.innerHTML = pauseSvg;

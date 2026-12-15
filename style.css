@@ -82,23 +82,23 @@ body {
 }
 
 .cards-carousel::scroll-button(right), .cards-carousel::scroll-button(left) {
-  content: '> / / ';
+  content: '▶';
+  font-size: large;
+  color: #f1f3f4;
   border: none;
   height: min(60px, 50vw);
   width: min(60px, 50vw);
   border-radius: 50%;
-  background-color: #f1f3f4;
+  background-color: #ffffff00;
   position: fixed;
   cursor: pointer;
   position-anchor: --cards-carousel;
   position-area: right center;
-  translate: 50%
 }
 
 .cards-carousel::scroll-button(left) {
-  content: '/ / <';
+  content: '◀';
   position-area: left center;
-  translate: -50%;
 }
 
 .card-text {
@@ -252,7 +252,16 @@ a:visited {
   margin-bottom: 7vh;
 }
 
-#btn-home-app p {
+#btn-go-to-app {
+  height: max(5vh, 30px);
+  font-weight: bold;
+  background-color: #f1f3f4;
+  border-style: hidden;
+  cursor: pointer;
+  margin-bottom: 2vh;
+}
+
+/* #btn-home-app p {
   animation: blinker 2s cubic-bezier(0.5, 1, 0.5, 1) infinite;
 }
 
@@ -260,7 +269,7 @@ a:visited {
   50% {
     opacity: 0.33;
   }
-}
+} */
 
 #tab-listen, #tab-record {
   margin-top: 20px;
@@ -292,7 +301,7 @@ a:visited {
 }
 
 .carousel-btn {
-  background: #fff;
+  background: #ffffff00;
   border: 1px solid #ccc;
   border-radius: 50%;
   width: 40px;
