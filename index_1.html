@@ -20,8 +20,8 @@
     <div class="mother-div tab-content">
         <nav class="navigation-buttons-wrapper">
             <button id="btn-home-app"><p>APP</p></button>
-            <button id="btn-faq"><p>contact me</p></button>
-            <button id="btn-survey"><p>leave your opinion</p></button>
+            <a id="btn-faq" href="https://forms.gle/NnCpdjENpsdZ7nHE7" target="_blank"><p>contact me</p></a>
+            <a id="btn-survey" target="_blank"><p>leave your opinion</p></a>
             <button id="btn-about"><p>about</p></button>
         </nav>
         <div id="tab-home" class="tab-content">
@@ -58,6 +58,15 @@
                     <polygon points="8,5 19,12 8,19" />
                 </svg>
             </button>
+        </div>
+        <div id="tab-about" class="tab-content cards-carousel">
+            <h1>Calceteir@s – about</h1>
+            <div class="card-text">
+                <i>Calceteir@s</i> is a project by Giuliano Comoglio, doctorate candidate at Conservatorio Santa Cecilia of Rome, Italy.
+                All the audio collected by this website can be found at <a href="https://drive.google.com/drive/folders/1oj-9O0vm2YoD47AgaqwuXv2BGHnDWsth?usp=sharing" target="_blank">this link</a>, and all the data at <a href="https://docs.google.com/spreadsheets/d/1LN9ei-c_AlTfKJJ-8xqi-v2wOMUN5MARmFHAGXlVnT0/edit?gid=0#gid=0" target="_bland">this link</a>.
+                The code can be found on github at <a href="https://github.com/GiulianoComoglio/calceteir-s/" target="_blank">this address</a>.
+                Current version released on <span id="release-date"></span>.
+            </div>
         </div>
         <div id="tab-app" class="tab-content">
             <div class="button-wrapper">
@@ -249,6 +258,25 @@
     </div>
     <script src="WEB_AUDIO/webpd-runtime_WASM.js"></script>
     <script>
+
+        // FETCH LATEST COMMIT DATE
+        async function getLastCommitDate() {
+            const url = 'https://api.github.com/repos/GiulianoComoglio/calceteir-s/commits?per_page=1';
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('GitHub API error: ' + res.status);
+            const [last] = await res.json();
+            return new Date(last.commit.committer.date);
+        }
+
+        const releaseDate = document.getElementById('release-date');
+
+        getLastCommitDate()
+            .then(d => {
+                releaseDate.textContent =
+                    d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+            })
+            .catch(err => console.log(err));
+            
         //FLAGS
         const Q = new URLSearchParams(location.search);
         const NO_VERB = Q.has('noverb'), NO_PD = Q.has('nopd');
@@ -278,6 +306,7 @@
         let FIRST_START = false;
 
         const GAS_URL = 'https://script.google.com/macros/s/AKfycby327S82aEV4JQU9xGOy_t23mDCxrX9SyPWETaKsqWor_BF5Vut9FnW6t2hz1-BqblUVA/exec';
+        const SURVEY_URL = 'https://www.test.com';
 
         const tabStart = document.getElementById('tab-start');
         const motherDiv = document.getElementsByClassName('mother-div')[0];
@@ -285,11 +314,15 @@
         const btnHomeApp = document.getElementById('btn-home-app');
         const btnFaq = document.getElementById('btn-faq');
         const btnSurvey = document.getElementById('btn-survey');
+        btnSurvey.href = SURVEY_URL
+
+        const btnAbout = document.getElementById('btn-about');
 
         const btnsGoToApp = document.querySelectorAll('.btn-go-to-app');
         
         const tabHome = document.getElementById('tab-home');
         const tabApp = document.getElementById('tab-app');
+        const tabAbout = document.getElementById('tab-about');
 
         const btnListen = document.getElementById('btn-listen');
         const btnRecordInteract = document.getElementById('btn-record-interact');
@@ -441,12 +474,13 @@
                 });
             }
         })
-        // test
+
         btnHomeApp.addEventListener('click', () => {
             btnRecordInteract.disabled = false;
             if(!tabHome.classList.contains('active')) {
                 hideAllTabs('play');
                 tabApp.classList.remove('active');
+                tabAbout.classList.remove('active');
                 tabHome.classList.add('active');
                 btnHomeApp.innerHTML = '<p>APP</p>';
             } else {
@@ -462,7 +496,18 @@
                 tabListen.classList.add('active');
                 btnHomeApp.innerHTML = '<p>HOME</p>';
             }
-        })
+        });
+
+        btnAbout.addEventListener('click', () => {
+            if(!tabAbout.classList.contains('active')) {
+                hideAllTabs('play');
+                tabApp.classList.remove('active');
+                tabHome.classList.remove('active');
+
+                tabAbout.classList.add('active');
+                btnHomeApp.innerHTML = '<p>HOME</p>';
+            }
+        });
 
         for (let b of btnsGoToApp) {        
             b.addEventListener('click', () => {
@@ -1343,7 +1388,18 @@
                         return;
                     }
                     st.textContent = 'Cubo saved successfully!';
-                    setTimeout(finishUpload, 1500);
+                    st.innerHTML = `
+                    <button id="btn-leave-opinion" class="btn-after-upload">Leave your opinion</button>
+                    or go back to listen <button id="btn-back-to-listen" class ="btn-after-upload">back</button>.
+                    `
+                    document.getElementById('btn-leave-opinion').addEventListener('click', () => {
+                        window.open(SURVEY_URL);
+                        setTimeout(finishUpload, 100);
+                    });
+
+                    document.getElementById('btn-back-to-listen').addEventListener('click', () => {
+                        setTimeout(finishUpload, 1000)
+                    })
                 })
                 .catch(err => {
                     btnInteractConfirmUpload.disabled = false;
