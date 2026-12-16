@@ -257,7 +257,7 @@
             del: k => { try { localStorage.removeItem(k); } catch (e) {} }
         };
         const SR_KEY = 'calceteir_sr';
-        if (Q.has('resetsr')) LS.del(SR_KEY);              // ?resetsr per cancellare la scelta salvata
+        if (Q.has('resetsr')) LS.del(SR_KEY);              //
 
         const lowEndGuess = /Android/i.test(navigator.userAgent) && (navigator.deviceMemory ?? 8) <= 4;
         const saved = LS.get(SR_KEY);                      // '24000' | 'default' | null
@@ -785,7 +785,7 @@
         }
 
         function calibrate() {
-            if (Q.has('sr24') || Q.has('sr48') || LS.get(SR_KEY)) return;   // già deciso o forzato
+            if (Q.has('sr24') || Q.has('sr48') || LS.get(SR_KEY)) return;
             let bad = 0, n = 0, ticks = 0;
             let c0 = audioContext.currentTime, t0 = performance.now();
             const id = setInterval(() => {
