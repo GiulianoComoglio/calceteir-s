@@ -29,8 +29,8 @@
             <div id="text-intro" class="cards-carousel">
                 <div id="app-or-info-body" class="card-text">
                     <h2>The sound of wellbeing in Aveiro</h2>
-                    <button id="btn-go-to-app">Go to app</button>
-                    or scroll to read some information.
+                    <button class="btn-go-to-app">Go to app</button>
+                    or scroll to read some information. →
                 </div>
                 <div id="data-body" class="card-text">
                     <h2>Data</h2>
@@ -42,13 +42,14 @@
                     <h2>Lay your cubo</h2>
                     Do you live in Aveiro?
                     Record enviornmental audio from where you are at the moment, and interact with it to find the sound that better represents how you have been feeling about the city during the last month.
+                    →
                 </div>
                 <div id="intro-body" class="card-text">
                     <h2>The sonic calçeada of Aveiro</h2>
                     You can be a sonic calceteir@ too.
                     These cubos are made of sound instead of stone.
                     Cubo by cubo, a calçeada will appear.
-                    →
+                    <button class="btn-go-to-app">Go to app</button>
                 </div>
             </div>
             <button id="btn-home-toggle-play" class="icon-btn" title="Play / Pause Audio"
@@ -285,7 +286,7 @@
         const btnFaq = document.getElementById('btn-faq');
         const btnSurvey = document.getElementById('btn-survey');
 
-        const btnGoToApp = document.getElementById('btn-go-to-app');
+        const btnsGoToApp = document.querySelectorAll('.btn-go-to-app');
         
         const tabHome = document.getElementById('tab-home');
         const tabApp = document.getElementById('tab-app');
@@ -463,20 +464,22 @@
             }
         })
 
-        btnGoToApp.addEventListener('click', () => {
-            btnRecordInteract.disabled = false;
-            hideAllTabs('play');
-            tabHome.classList.remove('active');
-            tabApp.classList.add('active');
-            if(recordedBlob) {
-                btnRecordInteract.textContent = 'record or interact';
-            } 
-            else if (!recordedBlob) {
-                btnRecordInteract.textContent = 'record';
-            }
-            tabListen.classList.add('active');
-            btnHomeApp.innerHTML = '<p>HOME</p>';
-        });
+        for (let b of btnsGoToApp) {        
+            b.addEventListener('click', () => {
+                btnRecordInteract.disabled = false;
+                hideAllTabs('play');
+                tabHome.classList.remove('active');
+                tabApp.classList.add('active');
+                if(recordedBlob) {
+                    btnRecordInteract.textContent = 'record or interact';
+                } 
+                else if (!recordedBlob) {
+                    btnRecordInteract.textContent = 'record';
+                }
+                tabListen.classList.add('active');
+                btnHomeApp.innerHTML = '<p>HOME</p>';
+            });
+        }
 
         btnListen.addEventListener('click', () => {
             if (audioPlayer) audioPlayer.pause();
@@ -1508,6 +1511,8 @@
 
         // un solo listener per tutti i cubos, anche quelli creati dopo
         mosaicContainer.addEventListener('click', e => {
+            const cubos = document.querySelectorAll('.cubo');
+            for (let c of cubos) c.classList.remove('blinking');
             const cubo = e.target.closest('.cubo');
             if (!cubo || isListenLoading) return;
             const i = audioList.findIndex(f => f.id === cubo.dataset.audioId);
@@ -1515,6 +1520,7 @@
             currentIndex = i;
             audioContext.resume();
             loadAndPlayIndex(i);
+            cubo.classList.add('blinking');
         });
 
         // il pattern cambia solo se forceRepaint (refresh manuale) o se è comparso almeno un nuovo cubo
