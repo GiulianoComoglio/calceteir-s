@@ -852,6 +852,10 @@
         }        
 
         listenAudioPlayer.addEventListener('play', () => {
+            cuboEls.forEach(c => c.classList.remove('blinking'));
+            const playing = audioList[currentIndex];
+            const cubo = playing && cuboEls.get(playing.id);
+            if (cubo && !ownMode) cubo.classList.add('blinking');
             if(DEBUG) measureSpeed();
             if(tabRecord.classList.contains('active')) listenAudioPlayer.pause();
             if (!FIRST_START) {
@@ -867,7 +871,7 @@
             btnInteractTogglePlay.title = "Pause Audio";
             btnHomeTogglePlay.innerHTML = pauseSvg;
             btnHomeTogglePlay.title = "Pause Audio";
-            console.log()
+           
         });
         listenAudioPlayer.addEventListener('pause', () => {
             btnInteractTogglePlay.innerHTML = loopSvg;
@@ -1531,15 +1535,14 @@
         }
 
         // --- CUBOS: uno per audio, creato una sola volta ---
-        const cuboEls = new Map();   // audioId -> elemento .cubo già presente nel DOM
+        const cuboEls = new Map();   // audioId
 
-        const WHITES_BETWEEN_BLUES = [4, 8];   // un cubo blu ogni N bianchi, con N casuale in questo intervallo
+        const WHITES_BETWEEN_BLUES = [4, 8];
 
         function randInt(min, max) {
             return min + Math.floor(Math.random() * (max - min + 1));
         }
 
-        // nuovo pattern a ogni chiamata: periodo e posizione di partenza casuali, immagini casuali per colore
         function repaintCubos() {
             const period = randInt(WHITES_BETWEEN_BLUES[0], WHITES_BETWEEN_BLUES[1]) + 1;
             const phase = randInt(0, period - 1);
@@ -1567,8 +1570,6 @@
 
         // un solo listener per tutti i cubos, anche quelli creati dopo
         mosaicContainer.addEventListener('click', e => {
-            const cubos = document.querySelectorAll('.cubo');
-            for (let c of cubos) c.classList.remove('blinking');
             const cubo = e.target.closest('.cubo');
             if (!cubo || isListenLoading) return;
             const i = audioList.findIndex(f => f.id === cubo.dataset.audioId);
@@ -1576,7 +1577,6 @@
             currentIndex = i;
             audioContext.resume();
             loadAndPlayIndex(i);
-            cubo.classList.add('blinking');
         });
 
         // il pattern cambia solo se forceRepaint (refresh manuale) o se è comparso almeno un nuovo cubo
